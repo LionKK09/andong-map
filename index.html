@@ -126,7 +126,7 @@ h2:first-child{margin-top:0}
     <h1>안동서부교회 2027 구역 지도</h1>
     <p>교구·새가족팀 전용 지도입니다.<br>전달받은 전용 코드를 입력해 주세요.</p>
     <div class="lockRow">
-      <input id="lockInput" type="password" placeholder="전용 코드 입력" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+      <input id="lockInput" type="password" placeholder="숫자 4자리 코드 입력" autocomplete="off" inputmode="numeric" spellcheck="false">
       <button type="button" class="lockToggle" id="lockToggle">보기</button>
     </div>
     <label class="lockOpt"><input type="checkbox" id="lockRemember" checked> 이 기기에서 기억하기</label>
@@ -194,7 +194,7 @@ let _encCache = null;
 function _b64(s){ const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
 async function _loadEnc(){
   if(_encCache) return _encCache;
-  const r = await fetch('./data.enc.json?v=' + (1798272262252));
+  const r = await fetch('./data.enc.json?v=' + (1798272824886));
   if(!r.ok) throw new Error('데이터 파일을 불러오지 못했습니다.');
   _encCache = await r.json();
   return _encCache;
