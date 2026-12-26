@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>안동서부교회 2027 구역 지도 · 새가족 구역 찾기</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--mt:#ffd3dc;--mg:#fff1a8;--nk:#cdf7d3;--ink:#1d2330;--line:#d9dde5;--bg:#f6f7f9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.5px}
+header .sub{font-size:12.5px;color:#667}
+header .sp{flex:1}
+.btn{border:1px solid #c8ccd6;background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#f0f2f6}
+.btn.primary{background:#1d2330;color:#fff;border-color:#1d2330}
+#wrap{display:grid;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"top map" "bottom map";height:calc(100vh - 56px)}
+#sideTop{grid-area:top;max-height:62vh;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:14px 14px 6px}
+#sideBottom{grid-area:bottom;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:6px 14px 14px}
+#map{grid-area:map;min-height:300px}
+#side{width:380px;min-width:320px;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:14px}
+#map{flex:1;background:#fbfbf8}
+h2{font-size:15px;margin:16px 0 8px}
+h2:first-child{margin-top:0}
+.search{display:flex;gap:6px}
+.search input{flex:1;padding:10px;border:2px solid #1d2330;border-radius:8px;font-size:14px;font-family:inherit}
+.hint{font-size:12px;color:#778;margin:6px 0 0;line-height:1.5}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+.legend .chip.c-마태,.legend .chip.c-마가,.legend .chip.c-누가{border-width:1.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid rgba(0,0,0,.15)}
+.c-마태{background:var(--mt);color:#7a0f27;border-color:#e8476a}.c-마가{background:var(--mg);color:#5c4a00;border-color:#c9a800}.c-누가{background:var(--nk);color:#0c5a1b;border-color:#2fb847}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:#fcfcfd}
+.card .big{font-size:18px;font-weight:800;margin:4px 0}
+.card table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.card td{padding:3px 4px;border-top:1px solid #eee;vertical-align:top}
+.bar{height:7px;border-radius:4px;background:#eee;overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%}
+.muted{color:#778;font-size:12px}
+.toggles label{display:block;font-size:13px;margin:3px 0}
+.tabs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.tabs button{flex:1;padding:6px;border:1px solid #c8ccd6;background:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.tabs button.on{background:#1d2330;color:#fff}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.tbl th,.tbl td{border:1px solid #e3e6ec;padding:4px 5px;text-align:left;vertical-align:top}
+.tbl th{background:#f3f4f7;position:sticky;top:0}
+.filter{width:100%;padding:7px;border:1px solid #c8ccd6;border-radius:6px;margin-top:6px;font-family:inherit}
+/* map labels */
+.dong-label{background:transparent;border:none;box-shadow:none;font-weight:800;font-size:13px;color:#2a3140;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}
+.dong-label.myeon{font-size:15px;color:#3b4252}
+.leaflet-tooltip.dong-label:before{display:none}
+.road-label{font-size:10.5px;color:#4a5160;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none;transform-origin:center}
+.road-label.major{font-size:12px;font-weight:700;color:#2f3645}
+.road-label.est{font-style:italic;color:#6a7080}
+.zone-badge{white-space:nowrap;font-size:11.5px;font-weight:800;padding:2px 6px;border-radius:6px;border:1.5px solid #222;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:translate(-50%,-130%);display:inline-block}
+.zone-badge.마태{background:#ffe3e9;color:#7a0f27;border-color:#e8476a}.zone-badge.마가{background:#fff6c7;color:#5c4a00;border-color:#c9a800}.zone-badge.누가{background:#e0fbe3;color:#0c5a1b;border-color:#2fb847}
+.hide-road .road-label{display:none}
+.hide-roadminor .road-label:not(.major){display:none}
+.hide-badge .zone-badge{display:none}
+.hl-pane{mix-blend-mode:multiply}
+.pin{font-size:26px;transform:translate(-50%,-100%);display:inline-block}
+@media print{
+  header .btn,#sideTop .search,#sideTop .hint,.toggles,.tabs,.filter,#side h2.noprint{display:none!important}
+  #wrap{display:block;height:auto}
+  #map{height:190mm;width:100%;page-break-after:always}
+  #sideTop,#sideBottom{width:100%;border:none;overflow:visible;max-height:none}
+  .tbl th{position:static}
+  .tabpage{display:block!important;page-break-before:always}
+  .leaflet-control-container{display:none}
+}
+
+@media (max-width:760px){
+  header{flex-wrap:wrap;gap:6px 8px;padding:8px 10px}
+  header h1{font-size:16px}
+  header .sub{display:none}
+  header .legend{margin-left:0!important;order:3;width:100%}
+  header .sp{display:none}
+  header .btn{padding:6px 9px;font-size:12px}
+  #wrap{display:flex;flex-direction:column;height:auto}
+  #sideTop{order:1} #map{order:2;flex:none;width:100%} #sideBottom{order:3}
+  #sideTop,#sideBottom{max-height:none;border-right:none;padding:10px 12px}
+  #sideTop{border-bottom:1px solid var(--line)}
+  #map{height:62vh;border-bottom:1px solid var(--line)}
+  .search input{font-size:16px}
+  .card .big{font-size:16px}
+  .tbl{font-size:12.5px}
+  .tabs button{font-size:13px;padding:8px 4px}
+  .toggles label{font-size:14px;margin:6px 0}
+  .zone-badge{font-size:10.5px}
+}
+
+#lockScreen{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#f7f9fc 0%,#edf1f7 100%);display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
+.lockCard{width:100%;max-width:380px;background:#fff;border:1px solid #d9dde5;border-radius:16px;padding:28px 24px 24px;box-shadow:0 12px 36px rgba(29,35,48,.08)}
+.lockBadge{display:inline-flex;gap:5px;margin-bottom:12px}
+.lockBadge i{display:inline-block;width:18px;height:8px;border-radius:99px;border:1px solid rgba(0,0,0,.15)}
+.lockCard h1{margin:0 0 6px;font-size:21px;font-weight:800;color:#1d2330;letter-spacing:-.5px}
+.lockCard p{margin:0 0 18px;font-size:13.5px;color:#5b6475;line-height:1.55}
+.lockRow{display:flex;gap:6px}
+.lockRow input{flex:1;padding:12px 12px;border:1.8px solid #1d2330;border-radius:10px;font-size:16px;letter-spacing:.6px;font-family:inherit;outline:none;background:#fff;color:#1d2330;min-width:0}
+.lockRow input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.lockToggle{padding:0 12px;border:1px solid #c8ccd6;background:#f7f8fa;border-radius:10px;font-size:13px;color:#333;cursor:pointer;font-family:inherit;white-space:nowrap}
+.lockOpt{display:flex;align-items:center;gap:7px;margin:12px 0 14px;font-size:13.5px;color:#3d4554;cursor:pointer;user-select:none}
+.lockOpt input{width:16px;height:16px}
+.lockSubmit{width:100%;padding:13px;border:none;border-radius:10px;background:#1d2330;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.lockSubmit:disabled{opacity:.6;cursor:wait}
+.lockErr{margin:10px 0 0;font-size:13px;color:#c91f44;min-height:18px;line-height:1.45}
+.lockNote{margin:16px 0 0;padding-top:12px;border-top:1px solid #eef0f4;font-size:12px;color:#7a8291;line-height:1.5}
+#appRoot{display:none}
+@media print{#lockScreen{display:none!important}}
+
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <form class="lockCard" id="lockForm" autocomplete="off">
+    <div class="lockBadge">
+      <i style="background:#ffd3dc;border-color:#e8476a"></i>
+      <i style="background:#fff1a8;border-color:#c9a800"></i>
+      <i style="background:#cdf7d3;border-color:#2fb847"></i>
+    </div>
+    <h1>안동서부교회 2027 구역 지도</h1>
+    <p>교구·새가족팀 전용 지도입니다.<br>전달받은 전용 코드를 입력해 주세요.</p>
+    <div class="lockRow">
+      <input id="lockInput" type="password" placeholder="전용 코드 입력" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+      <button type="button" class="lockToggle" id="lockToggle">보기</button>
+    </div>
+    <label class="lockOpt"><input type="checkbox" id="lockRemember" checked> 이 기기에서 기억하기</label>
+    <button type="submit" class="lockSubmit" id="lockBtn">지도 열기</button>
+    <div class="lockErr" id="lockErr"></div>
+    <div class="lockNote">교회 내부 자료 보호를 위해 암호화되어 있습니다.<br>코드를 잊으셨으면 담당 목회자에게 문의해 주세요.</div>
+  </form>
+</div>
+<div id="appRoot">
+<header>
+  <div>
+    <h1>안동서부교회 2027 구역 지도</h1>
+    <div class="sub">새가족 주소로 구역 찾기 · 동 경계 + 새 도로명 · 교구 형광 표기</div>
+  </div>
+  <div class="legend" style="margin-left:10px">
+    <span class="chip c-마태">마태교구</span><span class="chip c-마가">마가교구</span><span class="chip c-누가">누가교구</span>
+  </div>
+  <div class="sp"></div>
+  <button class="btn" onclick="map.fitBounds(cityBounds)">시내</button>
+  <button class="btn" onclick="map.fitBounds(allBounds)">안동시 전체</button>
+  <a class="btn primary" style="text-decoration:none" href="./print.html">A4 인쇄용</a>
+  <button class="btn" onclick="lockOut()">잠금</button>
+</header>
+<div id="wrap">
+  <div id="sideTop">
+    <h2 class="noprint">새가족 주소로 구역 찾기</h2>
+    <div class="search">
+      <input id="q" placeholder="예) 송현길 23 / 옥동 이안아파트 / 태화동 873" onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="btn primary" onclick="doSearch()">찾기</button>
+    </div>
+    <p class="hint">도로명주소, 지번주소, 아파트 이름 모두 됩니다. 지도에서 집 위치를 직접 눌러도 추천 구역이 나옵니다.</p>
+    <div id="result"></div>
+
+    </div><div id="sideBottom"><h2>보기 설정</h2>
+    <div class="toggles">
+      <label><input type="checkbox" id="tHL" checked> 교구 형광 라인(교인 거주 분포)</label>
+      <label><input type="checkbox" id="tBld" checked> 교인 거주 건물 점</label>
+      <label><input type="checkbox" id="tBadge" checked> 구역 이름표 (확대하면 표시)</label>
+      <label><input type="checkbox" id="tRoad" checked> 새 도로명 표기</label>
+      <label><input type="checkbox" id="tFill" checked> 동별 주 교구 연한 색</label>
+      <label>배경: <select id="tBase"><option value="none">라인 지도(동 이름·도로명만)</option><option value="osm">일반 지도</option></select></label>
+    </div>
+
+    <h2>찾기표</h2>
+    <div class="tabs">
+      <button class="on" data-t="road">도로명별</button>
+      <button data-t="apt">아파트별</button>
+      <button data-t="dong">동별</button>
+      <button data-t="org">2027 조직표</button>
+    </div>
+    <input class="filter" id="flt" placeholder="표 안에서 찾기 (예: 송현, 말구리)">
+    <div id="tab-road" class="tabpage"></div>
+    <div id="tab-apt" class="tabpage" style="display:none"></div>
+    <div id="tab-dong" class="tabpage" style="display:none"></div>
+    <div id="tab-org" class="tabpage" style="display:none"></div>
+    <p class="muted" id="foot" style="margin-top:12px;line-height:1.55"></p>
+  </div>
+  <div id="map"></div>
+</div>
+</div>
+<script>
+
+const STORE_KEY = 'ad_seobu_map_code_v1';
+let _encCache = null;
+function _b64(s){ const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return u; }
+async function _loadEnc(){
+  if(_encCache) return _encCache;
+  const r = await fetch('./data.enc.json?v=' + (1798272262252));
+  if(!r.ok) throw new Error('데이터 파일을 불러오지 못했습니다.');
+  _encCache = await r.json();
+  return _encCache;
+}
+async function _decrypt(code){
+  const norm = (code||'').trim().toUpperCase().replace(/\s+/g,'');
+  if(!norm) throw new Error('전용 코드를 입력해 주세요.');
+  const pkg = await _loadEnc();
+  const te = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', te.encode(norm), 'PBKDF2', false, ['deriveKey']);
+  const aesKey = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:_b64(pkg.salt), iterations:pkg.iter, hash:'SHA-256'},
+    baseKey, {name:'AES-GCM', length:256}, false, ['decrypt']
+  );
+  const plainBuf = await crypto.subtle.decrypt({name:'AES-GCM', iv:_b64(pkg.iv)}, aesKey, _b64(pkg.ct));
+  return { payload: JSON.parse(new TextDecoder().decode(plainBuf)), code: norm };
+}
+function lockOut(){
+  try{ localStorage.removeItem(STORE_KEY); sessionStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+}
+function bootLock(onUnlocked){
+  const form = document.getElementById('lockForm');
+  const inp = document.getElementById('lockInput');
+  const tog = document.getElementById('lockToggle');
+  const rem = document.getElementById('lockRemember');
+  const btn = document.getElementById('lockBtn');
+  const err = document.getElementById('lockErr');
+  tog.onclick = () => { const p = inp.type === 'password'; inp.type = p ? 'text' : 'password'; tog.textContent = p ? '숨김' : '보기'; };
+  async function tryOpen(code, save){
+    btn.disabled = true; err.textContent = ''; btn.textContent = '열고 있습니다…';
+    try{
+      const { payload, code: norm } = await _decrypt(code);
+      try{
+        sessionStorage.setItem(STORE_KEY, norm);
+        if(save) localStorage.setItem(STORE_KEY, norm);
+      }catch(e){}
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('appRoot').style.display = 'block';
+      onUnlocked(payload);
+      return true;
+    }catch(e){
+      if(e && e.name === 'OperationError') err.textContent = '코드가 맞지 않습니다. 대소문자 구분 없이 다시 확인해 주세요.';
+      else err.textContent = (e && e.message) ? e.message : '여는 중 오류가 발생했습니다.';
+      try{ sessionStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY); }catch(_){}
+      btn.disabled = false; btn.textContent = '지도 열기';
+      return false;
+    }
+  }
+  form.onsubmit = e => { e.preventDefault(); tryOpen(inp.value, rem.checked); };
+  let saved = '';
+  try{ saved = sessionStorage.getItem(STORE_KEY) || localStorage.getItem(STORE_KEY) || ''; }catch(e){}
+  if(saved){
+    inp.value = saved;
+    tryOpen(saved, !!localStorage.getItem(STORE_KEY));
+  }
+}
+
+function initMainApp(DATA){
+const COLOR = {'마태':'#ff7b97','마가':'#ffe14d','누가':'#7deb8c'};
+const FILLC = {'마태':'#ffd3dc','마가':'#fff1a8','누가':'#cdf7d3'};
+const DOTC = {'마태':'#ffb3c2','마가':'#ffe98a','누가':'#a9f2b3'};
+const STROKE = {'마태':'#e8476a','마가':'#c9a800','누가':'#2fb847'};
+const G3 = ['마태','마가','누가'];
+
+// ---------- zone helpers ----------
+function zoneInfo(zk){
+  const [g,n] = zk.split('|');
+  if(n==='H') return {g, n:'?', name:'확인 필요', label:g+' (확인 필요)', note:'', row:null};
+  const o = DATA.org[g]; const row = o.rows.find(r=>r[0]==+n);
+  return {g, n:+n, name: row?row[1]:'', label: g+' '+n+'구역('+(row?row[1]:'')+')', row, pastor:o.pastor};
+}
+function chip(zk, extra){ const z=zoneInfo(zk); return `<span class="chip c-${z.g}">${z.g} ${z.n}구역 ${z.name}</span>${extra||''}`; }
+function topZones(zobj){ return Object.entries(zobj).sort((a,b)=>b[1]-a[1]); }
+function dist(a,b,c,d){ const dx=(d-b)*Math.cos(a*Math.PI/180)*111320, dy=(c-a)*110540; return Math.hypot(dx,dy); }
+function pip(pt, poly){ let inside=false; for(const ring of poly){ for(let i=0,j=ring.length-1;i<ring.length;j=i++){ const [xi,yi]=ring[i],[xj,yj]=ring[j]; if(((yi>pt[1])!==(yj>pt[1])) && (pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)) inside=!inside; } } return inside; }
+function dongAt(lat,lon){ for(const f of DATA.emd.features){ const g=f.geometry; const ps=g.type==='Polygon'?[g.coordinates]:g.coordinates; for(const p of ps) if(pip([lon,lat],p)) return f.properties; } return null; }
+
+// ---------- map ----------
+const map = window.map = L.map('map',{zoomSnap:0.5, preferCanvas:false}).setView([36.566,128.71],14);
+map.createPane('fill').style.zIndex=300;
+map.createPane('roads').style.zIndex=350;
+map.createPane('hl').style.zIndex=360; map.getPane('hl').classList.add('hl-pane');
+map.createPane('dongline').style.zIndex=370;
+map.createPane('bld').style.zIndex=420;
+const bases = {
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+  none: L.layerGroup()
+};
+let curBase = bases.none.addTo(map);
+document.getElementById('tBase').onchange = e=>{ map.removeLayer(curBase); curBase=bases[e.target.value].addTo(map); };
+
+// dong polygons
+const fillLayer = L.layerGroup().addTo(map);
+const lineLayer = L.layerGroup().addTo(map);
+const dongLabelLayer = L.layerGroup().addTo(map);
+let allBounds = window.allBounds = null;
+DATA.emd.features.forEach(f=>{
+  const p=f.properties; const isMyeon=/[읍면]$/.test(p.n);
+  const gs=Object.entries(p.g).sort((a,b)=>b[1]-a[1]); const dom=gs[0]?gs[0][0]:null; const tot=gs.reduce((s,x)=>s+x[1],0);
+  const fl = L.geoJSON(f,{pane:'fill',style:{stroke:false,fillColor:dom?FILLC[dom]:'#fff',fillOpacity:(dom && tot>=3 && gs[0][1]/tot>=0.6)?(isMyeon?0.7:0.4):0}});
+  fl.bindPopup(()=>dongPopup(p)); fillLayer.addLayer(fl);
+  const ln = L.geoJSON(f,{pane:'dongline',interactive:false,style:{color:'#5b6475',weight:isMyeon?2:1.6,dashArray:'6 4',fill:false,opacity:.85}});
+  lineLayer.addLayer(ln);
+  allBounds = window.allBounds = allBounds? allBounds.extend(ln.getBounds()) : ln.getBounds();
+  let txt = p.n;
+  if(isMyeon && dom && tot>=2){ const zt=topZones(p.z)[0]; const zi=zoneInfo(zt[0]); txt += `<br><span style="font-size:11px;font-weight:700">→ ${zi.g} ${zi.n}구역 ${zi.name}</span>`; }
+  const t = L.tooltip({permanent:true,direction:'center',className:'dong-label'+(isMyeon?' myeon':''),interactive:false}).setLatLng(p.lp).setContent(txt);
+  dongLabelLayer.addLayer(t);
+});
+const cityBounds = window.cityBounds = L.latLngBounds([36.545,128.665],[36.6,128.765]);
+map.fitBounds(cityBounds); setTimeout(()=>{ map.invalidateSize(); map.fitBounds(cityBounds); }, 80);
+function dongPopup(p){
+  const gs=Object.entries(p.g).sort((a,b)=>b[1]-a[1]); const tot=gs.reduce((s,x)=>s+x[1],0);
+  let h=`<b style="font-size:14px">${p.n}</b> <span class="muted">(행정동: ${p.h||'-'})</span><br>`;
+  if(!tot) return h+'<span class="muted">이 동에 주소가 등록된 교인이 없습니다. 지도를 눌러 가까운 구역을 확인하세요.</span>';
+  h+=`교인 ${tot}명: `+gs.map(([g,c])=>`<span class="chip c-${g}">${g} ${c}</span>`).join(' ');
+  h+='<table style="font-size:12px;margin-top:6px">'+topZones(p.z).slice(0,8).map(([zk,c])=>`<tr><td>${chip(zk)}</td><td>${c}명</td></tr>`).join('')+'</table>';
+  return h;
+}
+
+// base road lines
+const roadLayer = L.layerGroup().addTo(map);
+DATA.roads.minor.forEach(l=>roadLayer.addLayer(L.polyline(l,{pane:'roads',color:'#9aa1ad',weight:1.2,opacity:.8,interactive:false})));
+DATA.roads.major.forEach(l=>roadLayer.addLayer(L.polyline(l,{pane:'roads',color:'#7d8594',weight:2.6,opacity:.9,interactive:false})));
+
+// highlighter
+const hlLayer = L.layerGroup().addTo(map);
+function hlWeight(){ const z=map.getZoom(); return z>=17?16:z>=16?12:z>=15?9:z>=14?7:5; }
+const hlLines=[];
+G3.forEach(g=>DATA.hl[g].forEach(l=>{ const pl=L.polyline(l,{pane:'hl',color:COLOR[g],weight:hlWeight(),opacity:.5,lineCap:'round',lineJoin:'round',interactive:false}); hlLines.push(pl); hlLayer.addLayer(pl); }));
+
+// road labels
+const roadLabelLayer = L.layerGroup().addTo(map);
+DATA.labels.forEach(r=>{
+  let a=r.ang; if(a>90)a-=180; if(a<-90)a+=180;
+  const cls='road-label'+(r.m?' major':'')+(r.est?' est':'');
+  const icon=L.divIcon({className:'',html:`<div class="${cls}" style="transform:translate(-50%,-50%) rotate(${a}deg)">${r.n}${r.est?'*':''}</div>`,iconSize:[0,0]});
+  roadLabelLayer.addLayer(L.marker([r.la,r.lo],{icon,interactive:false,keyboard:false}));
+});
+
+// buildings
+const bldLayer = L.layerGroup().addTo(map);
+DATA.bld.forEach(b=>{
+  const zs=topZones(b.z); const tot=zs.reduce((s,x)=>s+x[1],0); const g=zs[0][0].split('|')[0];
+  const m=L.circleMarker([b.la,b.lo],{pane:'bld',radius:Math.min(4+Math.sqrt(tot)*1.6,12),color:STROKE[g],weight:1,fillColor:DOTC[g],fillOpacity:1});
+  m.bindTooltip(`<b>${b.a||b.r}</b>${b.a?' <span class="muted">'+b.r+'</span>':''} · ${b.d}<br>`+zs.map(([zk,c])=>chip(zk,' '+c+'명')).join('<br>'),{direction:'top'});
+  m.on('click',e=>{ L.DomEvent.stopPropagation(e); recommendAt(b.la,b.lo,(b.a||b.r)+' (교인 거주 건물)'); });
+  bldLayer.addLayer(m);
+});
+
+// zone badges
+const badgeLayer = L.layerGroup().addTo(map);
+DATA.anchors.forEach(a=>{
+  const z=zoneInfo(a.zk);
+  const icon=L.divIcon({className:'',html:`<span class="zone-badge ${z.g}">${z.g}${z.n} ${z.name}</span>`,iconSize:[0,0]});
+  badgeLayer.addLayer(L.marker([a.lat,a.lon],{icon,interactive:false,keyboard:false,zIndexOffset:1000}));
+});
+
+function onZoom(){
+  const z=map.getZoom(); const el=document.getElementById('map');
+  el.classList.toggle('hide-road', z<14 || !document.getElementById('tRoad').checked);
+  el.classList.toggle('hide-roadminor', z<15.5);
+  el.classList.toggle('hide-badge', z<15 || !document.getElementById('tBadge').checked);
+  const w=hlWeight(); hlLines.forEach(l=>l.setStyle({weight:w}));
+}
+map.on('zoomend',onZoom); onZoom();
+const tog=(id,layer)=>document.getElementById(id).onchange=e=>{ e.target.checked?map.addLayer(layer):map.removeLayer(layer); };
+tog('tHL',hlLayer); tog('tBld',bldLayer); tog('tFill',fillLayer);
+document.getElementById('tBadge').onchange=onZoom; document.getElementById('tRoad').onchange=onZoom;
+
+// ---------- recommendation ----------
+let pin=null;
+function recommendAt(lat,lon,title){
+  if(pin) map.removeLayer(pin);
+  pin=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<span class="pin">📍</span>',iconSize:[0,0]}),zIndexOffset:2000}).addTo(map);
+  const d=dongAt(lat,lon);
+  const same={}, score={}, nearest={}; let cnt=0, tot=0;
+  let R=500;
+  for(let pass=0;pass<2;pass++){
+    DATA.bld.forEach(b=>{ const dd=dist(lat,lon,b.la,b.lo); if(dd>R) return; Object.entries(b.z).forEach(([zk,c])=>{ if(dd<35) same[zk]=(same[zk]||0)+c; const w=c/Math.pow(dd+35,2); score[zk]=(score[zk]||0)+w; tot+=w; if(nearest[zk]==null||dd<nearest[zk]) nearest[zk]=dd; cnt+=c; }); });
+    if(tot>0) break; R=4000;
+  }
+  const ranked=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+  let h=`<div class="card"><div class="muted">${title||'선택한 위치'}${d?' · <b>'+d.n+'</b>':''}</div>`;
+  if(!ranked.length){ h+='<div class="big">주변 4km 안에 교인 거주지가 없습니다</div><div class="muted">교구에서 직접 배정해 주세요.</div></div>'; show(h); return; }
+  let top=ranked[0][0]; let myeonNote='';
+  if(R>500 && d && /[읍면]$/.test(d.n)){ const mz=topZones(d.z); if(mz.length && mz[0][1]>=2){ top=mz[0][0]; myeonNote='<div class="muted" style="margin-top:4px">반경 500m 안에 교인 집이 없어 <b>'+d.n+'</b> 거주 교인이 가장 많은 구역으로 추천했습니다 ('+mz.slice(0,3).map(([zk,c])=>zoneInfo(zk).g+zoneInfo(zk).n+' '+c+'명').join(', ')+').</div>'; } }
+  const sameTop=topZones(same);
+  h+=`<div class="muted" style="margin-top:6px">추천 구역</div><div class="big">${chip(sameTop.length?sameTop[0][0]:top)}</div>`+myeonNote;
+  const zr = zoneInfo(sameTop.length?sameTop[0][0]:top);
+  if(zr.row){ h+=`<table><tr><td>교구장</td><td>${zr.pastor}</td></tr><tr><td>지역장</td><td>${zr.row[2]}</td></tr><tr><td>지역장로</td><td>${zr.row[3]}</td></tr><tr><td>구역장</td><td><b>${zr.row[4]}</b></td></tr><tr><td>권찰</td><td>${zr.row[5]||'-'}</td></tr></table>`; }
+  else if(zr.note) h+=`<div class="muted" style="color:#b00">${zr.note}</div>`;
+  if(sameTop.length) h+=`<div class="muted" style="margin-top:6px">같은 건물·단지 교인: `+sameTop.map(([zk,c])=>zoneInfo(zk).g+' '+zoneInfo(zk).n+'구역 '+c+'명').join(', ')+'</div>';
+  h+=`<div class="muted" style="margin-top:8px">${R>500?'반경 4km':'반경 500m'} 교인 분포(가까울수록 비중 큼)</div><table>`;
+  ranked.slice(0,4).forEach(([zk,s])=>{ const z=zoneInfo(zk); const pct=Math.round(s/tot*100); h+=`<tr><td style="width:55%">${chip(zk)}</td><td>${pct}%<div class="bar"><i style="width:${pct}%;background:${COLOR[z.g]}"></i></div><span class="muted">가장 가까운 교인 집 ${Math.round(nearest[zk])}m</span></td></tr>`; });
+  h+='</table></div>';
+  show(h);
+}
+function show(h){ const el=document.getElementById('result'); el.innerHTML=h; if(window.innerWidth<=760 && h.indexOf('찾는 중')<0){ el.scrollIntoView({behavior:'smooth',block:'start'}); } }
+map.on('click',e=>recommendAt(e.latlng.lat,e.latlng.lng,'지도에서 선택한 위치'));
+
+// ---------- search ----------
+const norm=s=>(s||'').replace(/\s+/g,'').replace(/아파트|APT|apt/g,'').replace(/[()]/g,'').toLowerCase();
+function offlineMatches(q){
+  const nq=norm(q); const out=[];
+  DATA.aptIdx.forEach(a=>{ const na=norm(a.n); if(na.length>=2 && (nq.includes(na) || (nq.length>=2 && na.includes(nq)))) out.push({type:'아파트',name:a.n,sub:a.r+' · '+a.d,z:a.z,la:a.la,lo:a.lo,score:(nq===na?3:nq.includes(na)?2:1)}); });
+  Object.entries(DATA.roadIdx).forEach(([r,R])=>{ const nr=norm(r); const re=new RegExp('(^|[^가-힣0-9])'+r+'\\s*\\d'); if(q.replace(/\s+/g,' ').match(re) || nq===nr || (nr.length>=3 && nq.includes(nr))) out.push({type:'도로명',name:r,sub:R.d.join('·'),z:R.z,la:R.la,lo:R.lo,score:(nq===nr?2.5:1.5)}); });
+  out.sort((a,b)=>b.score-a.score);
+  return out.slice(0,6);
+}
+function findDongMatch(q){
+  const s=q.replace(/\s+/g,'');
+  return DATA.emd.features.find(f=>s===f.properties.n || (f.properties.n.length>=2 && s.includes(f.properties.n)))?.properties || null;
+}
+async function nominatim(q){
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=3&q='+encodeURIComponent(q));
+    const j=await r.json();
+    const hit=j.find(x=>/안동/.test(x.display_name||''));
+    if(hit) return {lat:+hit.lat,lon:+hit.lon,label:hit.display_name.split(',').slice(0,3).join(', '),approx:true};
+  }catch(e){}
+  return null;
+}
+async function photon(q, mustWord){
+  try{
+    const r=await fetch('https://photon.komoot.io/api/?limit=5&lat=36.566&lon=128.71&q='+encodeURIComponent(q));
+    const j=await r.json();
+    const fs=(j.features||[]).filter(f=>{
+      const p=f.properties||{};
+      if(p.city!=='안동시' && !/안동/.test((p.city||'')+(p.district||'')+(p.name||''))) return false;
+      if(mustWord && !JSON.stringify(p).includes(mustWord)) return false;
+      return true;
+    });
+    if(fs[0]){
+      const p=fs[0].properties, c=fs[0].geometry.coordinates;
+      return {lat:c[1],lon:c[0],label:(p.name||p.street||p.district||'')+(p.district?' ('+p.district+')':''),approx:true};
+    }
+  }catch(e){}
+  return null;
+}
+window.doSearch = async function doSearch(){
+  const q=document.getElementById('q').value.trim(); if(!q) return;
+  show('<div class="card muted">찾는 중…</div>');
+  const off=offlineMatches(q);
+  const aptHit=off.find(o=>o.type==='아파트');
+  const roadHit=off.find(o=>o.type==='도로명');
+  const dongHit=findDongMatch(q);
+  const roadTok=(q.match(/([가-힣0-9·]+(?:로|길))/)||[])[1]||'';
+  const riTok=(q.match(/([가-힣0-9]+리)(?:\s|$)/)||[])[1]||'';
+  const hasNum=/\d/.test(q);
+  let shown=false;
+  if(aptHit && !roadTok){
+    map.setView([aptHit.la,aptHit.lo],16);
+    recommendAt(aptHit.la,aptHit.lo,aptHit.name+' ('+aptHit.sub+')');
+    shown=true;
+  } else {
+    const full=/안동/.test(q)?q:'경상북도 안동시 '+q;
+    let g=await nominatim(full);
+    if(g && roadTok && !g.label.includes(roadTok)) g=null;
+    if(!g) g=await photon(full, riTok||roadTok||(dongHit?dongHit.n:''));
+    if(g){
+      map.setView([g.lat,g.lon],Math.max(map.getZoom(),/[읍면]/.test(g.label)&&!roadTok?13:15));
+      recommendAt(g.lat,g.lon,g.label+(g.approx?' (대략 위치)':''));
+      shown=true;
+    } else if(roadHit){
+      map.setView([roadHit.la,roadHit.lo],15);
+      recommendAt(roadHit.la,roadHit.lo,roadHit.name+' (도로 중심 · 번지는 지도에서 직접 클릭 권장)');
+      shown=true;
+    } else if(aptHit){
+      map.setView([aptHit.la,aptHit.lo],16);
+      recommendAt(aptHit.la,aptHit.lo,aptHit.name+' ('+aptHit.sub+')');
+      shown=true;
+    } else if(dongHit){
+      map.setView(dongHit.lp,/[읍면]$/.test(dongHit.n)?12.5:15);
+      recommendAt(dongHit.lp[0],dongHit.lp[1],dongHit.n+' 중심 위치');
+      shown=true;
+    }
+  }
+  if(!shown){
+    show('<div class="card">정확한 번지를 찾지 못했습니다. <b>아파트 이름</b>, <b>도로명</b>(예: 송현길), <b>동·읍·면</b> 이름으로 검색하시거나 지도에서 집 위치를 직접 눌러 주세요.</div>');
+  }
+  if(off.length){
+    let h='<div class="card"><div class="muted">'+(hasNum&&roadHit?'입력하신 번지 대신 해당 도로/아파트 교인 분포를 함께 표시합니다':'교인 주소 색인에서 일치한 항목')+'</div><table>';
+    off.forEach(o=>{ h+=`<tr><td><b>${o.name}</b><br><span class="muted">${o.type} · ${o.sub}</span></td><td>`+topZones(o.z).slice(0,3).map(([zk,c])=>chip(zk,' '+c+'명')).join('<br>')+'</td></tr>'; });
+    h+='</table></div>';
+    document.getElementById('result').insertAdjacentHTML('beforeend',h);
+  }
+}
+
+// ---------- tables ----------
+const zcell=z=>topZones(z).map(([zk,c])=>`${chip(zk)} <span class="muted">${c}</span>`).join('<br>');
+function buildTables(){
+  const roads=Object.entries(DATA.roadIdx).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
+  document.getElementById('tab-road').innerHTML='<table class="tbl"><tr><th>새 도로명</th><th>법정동</th><th>교인이 속한 구역(명)</th></tr>'+roads.map(([r,R])=>`<tr data-k="${r} ${R.d.join(' ')}"><td><a href="#" onclick="map.setView([${R.la},${R.lo}],17);return false"><b>${r}</b></a></td><td>${R.d.join('<br>')}</td><td>${zcell(R.z)}</td></tr>`).join('')+'</table>';
+  const apts=[...DATA.aptIdx].sort((a,b)=>a.n.localeCompare(b.n,'ko'));
+  document.getElementById('tab-apt').innerHTML='<table class="tbl"><tr><th>아파트·건물</th><th>도로명 · 동</th><th>구역(명)</th></tr>'+apts.map(a=>`<tr data-k="${a.n} ${a.r} ${a.d}"><td><a href="#" onclick="map.setView([${a.la},${a.lo}],17);return false"><b>${a.n}</b></a></td><td>${a.r}<br>${a.d}</td><td>${zcell(a.z)}</td></tr>`).join('')+'</table>';
+  const dongs=DATA.emd.features.map(f=>f.properties).filter(p=>Object.keys(p.z).length).sort((a,b)=>a.n.localeCompare(b.n,'ko'));
+  const nod=DATA.emd.features.map(f=>f.properties).filter(p=>!Object.keys(p.z).length).map(p=>p.n).sort((a,b)=>a.localeCompare(b,'ko'));
+  document.getElementById('tab-dong').innerHTML='<table class="tbl"><tr><th>법정동·읍면</th><th>구역(명)</th></tr>'+dongs.map(p=>`<tr data-k="${p.n} ${p.h}"><td><b>${p.n}</b><br><span class="muted">${p.h}</span></td><td>${zcell(p.z)}</td></tr>`).join('')+'</table><p class="muted">교인 주소가 없는 동·면: '+nod.join(', ')+'</p>';
+  let o='';
+  G3.forEach(g=>{ const og=DATA.org[g]; o+=`<h3 style="margin:12px 0 4px;font-size:14px"><span class="chip c-${g}">${g}교구</span> 교구장 ${og.pastor}</h3><table class="tbl"><tr><th>구역</th><th>지역범위</th><th>지역장</th><th>지역장로</th><th>구역장</th><th>권찰</th></tr>`+og.rows.map(r=>`<tr data-k="${g} ${r.join(' ')}"><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')+'</table>'; });
+  document.getElementById('tab-org').innerHTML=o;
+}
+buildTables();
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); document.querySelectorAll('.tabpage').forEach(p=>p.style.display='none'); document.getElementById('tab-'+b.dataset.t).style.display=''; });
+document.getElementById('flt').oninput=e=>{ const v=e.target.value.trim(); document.querySelectorAll('.tbl tr[data-k]').forEach(tr=>tr.style.display=!v||tr.dataset.k.includes(v)?'':'none'); };
+document.getElementById('foot').innerHTML=`자료: 2027 구역 조직안(구역자료.hwpx), 교적앱 마태·마가·누가 교구원 ${DATA.total}명 중 안동시 주소가 확인된 ${DATA.placed}명의 거주 위치(이름·호수는 넣지 않음). 형광 라인은 교인 거주지 주변 도로를 가까운 교인의 교구 색으로 칠한 것이며 공식 구역 경계선이 아닙니다. 도로명 옆 * 표시는 지도 자료에 이름이 없어 교인 주소 위치로 대신 표기한 것입니다. 동 경계: 국가공간정보포털(V-World) 법정동, 도로: OpenStreetMap. 아파트·도로명·동 검색은 즉시 동작하며, 세부 지번·리 검색은 인터넷(OpenStreetMap)을 사용합니다. 세부 번지는 지도에서 집 위치를 직접 눌러 확인하는 것이 가장 정확합니다.`;
+}
+bootLock(p => initMainApp(p.data));
+</script>
+</body>
+</html>
